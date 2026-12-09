@@ -306,6 +306,7 @@
       <span class="vsep"></span>
       <button class="primary" id="btn-auto">▶ 连续带背</button>
       <button id="btn-read">读一遍</button>
+      <button id="btn-slow" title="用慢速再读一遍（语速 0.55 倍）">慢读</button>
       <span class="navgrp" id="navgrp">
         <button id="btn-prev">← 上一个</button>
         <span class="idx" id="idx">—</span>
@@ -1409,15 +1410,15 @@ function clearHi(){ $$('#wsyl .s.hi').forEach(c=> c.classList.remove('hi')); }
 /* 一句话大概要读多久（毫秒）。只用于音节动画节奏和"没声音时"的兜底，不影响真实发音 */
 function estMs(w){ return 460 + String(w).length * 110; }
 
-/* 一句读完之后的停顿（毫秒）。可在底部「间隔」里改，默认 2 秒，够跟读一遍 */
-let GAP_AUTO = 2000;
+/* 一句读完之后的停顿（毫秒）。可在底部「间隔」里改，默认 1.2 秒 */
+let GAP_AUTO = 1200;
 
 function gapFromStore(){
   const v = parseFloat(KV.get(GAP_KEY));
-  return isFinite(v) && v >= 0 ? Math.round(v * 1000) : 2000;
+  return isFinite(v) && v >= 0 ? Math.round(v * 1000) : 1200;
 }
 
-function autoRead(it, done){
+function autoRead(it, done, rate){
   if(!it) return;
   const chips = $$('#wsyl .s');
   clearHi();
@@ -1455,7 +1456,7 @@ function autoRead(it, done){
     setTimeout(()=>{ clearHi(); if(done) done(); }, Math.max(0, delay));
   };
 
-  speak(it.w, 1, {
+  speak(it.w, rate || 1, {
     onstart: ()=>{
       startedOnce = true;
       if(cloud){
@@ -2289,6 +2290,15 @@ function bind(){
 
   $('#btn-auto').onclick = toggleAuto;
   $('#btn-read').onclick = ()=>{ S.touched = true; speakNow(); };
+  /* 慢读：0.55 倍速再读一遍。连续带背中点了会先停下来，免得读到一半被翻页打断 */
+  $('#btn-slow').onclick = ()=>{
+    S.touched = true;
+    const it = S.items[S.i]; if(!it) return;
+    if(S.auto){ S.auto = false; syncAutoBtn(); paintHint(); }
+    clearTimeout(S.adv); clearTimeout(S.timer);
+    S.spokenFor = it.w + '@' + S.i;
+    autoRead(it, null, 0.55);
+  };
   $('#btn-prev').onclick = ()=> go(-1);
   $('#btn-next').onclick = ()=> go(1);
   $('#btn-gprev').onclick = ()=> jumpGroup(-1);
@@ -2308,7 +2318,7 @@ function bind(){
   /* 带读间隔（读完一个词之后停顿多久） */
   $('#gap').onchange = e=>{
     const secs = parseFloat(e.target.value);
-    GAP_AUTO = Math.round((isFinite(secs) ? secs : 2) * 1000);
+    GAP_AUTO = Math.round((isFinite(secs) ? secs : 1.2) * 1000);
     KV.set(GAP_KEY, String(GAP_AUTO / 1000));
   };
 
@@ -2473,7 +2483,7 @@ function boot(){
 
   fillBookSel(); fillVolSel(); fillUnitSel();
   const gsel = $('#gap');
-  if(gsel){ gsel.value = String(GAP_AUTO / 1000); if(!gsel.value) gsel.value = '2'; }
+  if(gsel){ gsel.value = String(GAP_AUTO / 1000); if(!gsel.value) gsel.value = '1.2'; }
   $$('#seg-view button').forEach(b=> b.classList.toggle('on', b.getAttribute('data-v') === S.view));
   $$('#seg-type button').forEach(b=> b.classList.toggle('on', b.getAttribute('data-t') === S.ttype));
   $$('#seg-scope button').forEach(b=> b.classList.toggle('on', b.getAttribute('data-s') === S.scope));
