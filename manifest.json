@@ -1,0 +1,17 @@
+{
+  "name": "莫老大带你背单词",
+  "short_name": "背单词",
+  "description": "音节拆分 · 英汉同屏 · 连线与翻译自测",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#123c47",
+  "theme_color": "#123c47",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
