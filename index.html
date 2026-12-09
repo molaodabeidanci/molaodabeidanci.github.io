@@ -187,6 +187,7 @@
   .foot .snd{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
   .foot select{font-size:13px;padding:4px 8px;max-width:210px}
   .foot .gapt{font-size:12.5px;color:var(--ink2);margin-left:4px}
+  .gapw{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
   #gap{max-width:96px}
   #voice{max-width:180px}
   .vnow{font-size:12px;color:#9aa4ae;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -353,7 +354,7 @@
 
   <div class="foot">
     <span id="where"></span>
-    <span class="snd">发音 <select id="voice"></select><button class="sm" id="btn-test">试听</button><span class="gapt">间隔</span><select id="gap" title="读完一个词之后停多久再翻下一个"><option value="0.4">紧凑</option><option value="1.2">正常</option><option value="2">跟读1遍</option><option value="3">跟读2遍</option></select><span class="vnow" id="vnow"></span></span>
+    <span class="snd">发音 <select id="voice"></select><button class="sm" id="btn-test">试听</button><span class="gapw"><span class="gapt">间隔</span><select id="gap" title="读完一个词之后停多久再翻下一个"><option value="0.4">紧凑</option><option value="1.2">正常</option><option value="2">跟读1遍</option><option value="3">跟读2遍</option></select></span><span class="vnow" id="vnow"></span></span>
     <span id="cnt"></span>
   </div>
   <div class="progress"><i id="prog"></i></div>

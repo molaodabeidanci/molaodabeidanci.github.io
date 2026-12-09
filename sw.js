@@ -1,4 +1,4 @@
-const V='bk-20261209-8';
+const V='bk-20261209-9';
 const CORE = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
