@@ -1224,6 +1224,22 @@ let VOICES = [];
 const FEMALE = /female|woman|hazel|libby|sonia|susan|kate|serena|martha|alice|emma|olivia|samantha|victoria|karen|moira|fiona|zira|aria|jenny|salli|joanna|amy|emily|nicky|tessa|serina|kathy|natasha|clara|alison|ava|alli|shelley|nora|linda|heather|sharon|yuna|steph/i;
 const MALE = /(^|[^fe])male|david|daniel|george|ryan|guy|mark|fred|tom\b|james|william|brian|arthur|oliver|thomas|liam|graham|gordon|rishi|aaron/i;
 
+/* Edge 里带 Online 的是"云端自然语音"：起播要联网预缓冲，慢，而且网络一抖整句就没声。
+   带读要的是"字一出口就响"，所以自动选音一律优先本机语音。 */
+function isCloudVoice(v){
+  return /online|云端|在线/i.test(String((v && v.name) || ''));
+}
+function localBest(){
+  if(!VOICES.length) return null;
+  let best = null, bs = -1e9;
+  VOICES.forEach(v=>{
+    if(isCloudVoice(v)) return;
+    const s = voiceScore(v);
+    if(s > bs){ bs = s; best = v; }
+  });
+  return bs > -500 ? best : null;
+}
+
 function voiceScore(v){
   const lang = String(v.lang || '').toLowerCase().replace('_', '-');
   const name = String(v.name || '');
@@ -1236,10 +1252,13 @@ function voiceScore(v){
   else if(lang.indexOf('en-in') === 0) s += 10;
   else s += 30;
   if(/natural|neural|premium|enhanced|siri/i.test(name)) s += 5;
+  if(isCloudVoice(v)) s -= 500;      // 云端语音排到最后，别再被自动选中
   return s;
 }
 function bestVoice(){
   if(!VOICES.length) return null;
+  const lb = localBest();
+  if(lb) return lb;                    // 只要本机有英语语音，就用本机的
   let best = null, bs = -1e9;
   VOICES.forEach(v=>{ const s = voiceScore(v); if(s > bs){ bs = s; best = v; } });
   return bs > -500 ? best : null;
@@ -1263,8 +1282,11 @@ function shortVName(n){
 function fillVoiceSelect(){
   const sel = $('#voice'); if(!sel) return;
   const en = VOICES.filter(v=>/^en/i.test(v.lang || '')).sort((a, b)=> voiceScore(b) - voiceScore(a));
-  let html = '<option value="">自动（女声优先 · 英式）</option>';
-  en.forEach(v=>{ html += '<option value="' + esc(v.name) + '">' + esc(v.name) + ' · ' + esc(v.lang) + '</option>'; });
+  let html = '<option value="">自动（优先本机语音 · 英式女声）</option>';
+  en.forEach(v=>{
+    const tag = isCloudVoice(v) ? ' 〔云端·可能慢或没声〕' : '';
+    html += '<option value="' + esc(v.name) + '">' + esc(v.name) + ' · ' + esc(v.lang) + tag + '</option>';
+  });
   sel.innerHTML = html;
   sel.value = (S.voice && en.some(v=>v.name === S.voice)) ? S.voice : '';
 }
@@ -1273,7 +1295,11 @@ function paintVnow(){
   if(!VOICES.length){ el.textContent = '（还没读到发音人，点一下页面）'; return; }
   const v = chosenVoice();
   if(!v){ el.textContent = '（系统里没有英语发音人）'; return; }
-  el.textContent = '当前：' + shortVName(v.name) + '（' + v.lang + '）';
+  const cloud = isCloudVoice(v);
+  el.textContent = '当前：' + shortVName(v.name) + '（' + v.lang + (cloud ? ' · 云端语音' : ' · 本机语音') + '）';
+  el.title = cloud
+    ? '云端语音要联网预缓冲，起播约 1 秒。如果这台机器装了英语语音包，在左边选不带 Online 的那个会更跟手。'
+    : '本机语音，起播快、断网也能读。';
 }
 function refreshVoices(){
   try{ VOICES = speechSynthesis.getVoices() || []; }catch(e){ VOICES = []; }
@@ -1296,15 +1322,15 @@ function speak(text, rate, hk){
     const v = chosenVoice();
     try{ speechSynthesis.cancel(); }catch(e){}
     let started = false;
-    const fire = withVoice => {
+    const fire = vo => {
       const u = new SpeechSynthesisUtterance(text);
-      u.rate = rate || 0.8;
+      u.rate = rate || 1;
       u.pitch = 1;
       u.volume = 1;
       try{
-        if(withVoice && v){ u.voice = v; u.lang = v.lang; }
-        else u.lang = (v && v.lang) || 'en-GB';
-      }catch(e){ try{ u.lang = (v && v.lang) || 'en-GB'; }catch(e2){} }
+        if(vo){ u.voice = vo; u.lang = vo.lang; }
+        else u.lang = 'en-GB';
+      }catch(e){ try{ u.lang = 'en-GB'; }catch(e2){} }
       CUR_UTT = u;
       u.onstart = ()=>{
         started = true;
@@ -1314,6 +1340,9 @@ function speak(text, rate, hk){
       u.onend = ()=>{
         if(CUR_UTT === u) CUR_UTT = null;
         if(tok === SPEAK_TOK && h.onend){ try{ h.onend(); }catch(e){} }
+      };
+      u.onboundary = e=>{
+        if(tok === SPEAK_TOK && h.onboundary){ try{ h.onboundary(e && e.charIndex || 0); }catch(e2){} }
       };
       u.onerror = e=>{
         if(!started){
@@ -1325,17 +1354,25 @@ function speak(text, rate, hk){
       try{ speechSynthesis.speak(u); }catch(e){ if(!started){ SND_ERR = 'throw'; paintDiag(); } }
     };
     try{ speechSynthesis.resume(); }catch(e){}
-    /* cancel() 后同 tick 立刻 speak，部分安卓引擎会吞掉这句 */
+    /* cancel() 后同 tick 立刻 speak，部分安卓/Edge 引擎会吞掉这句 */
     setTimeout(()=>{
       if(tok !== SPEAK_TOK) return;
-      fire(true);
-      setTimeout(()=>{
+      fire(v);
+      /* 云端语音起播慢，多给它 0.7 秒；到点还没出声就重试，最多两次 */
+      const wait = (v && isCloudVoice(v)) ? 1600 : 900;
+      let tries = 0;
+      const attempt = ()=>{
         if(tok !== SPEAK_TOK || started) return;
-        if(!SND_ERR) SND_ERR = 'no-start';
+        if(tries++ >= 2){
+          if(!SND_ERR){ SND_ERR = 'no-start'; paintDiag(); }
+          return;
+        }
         try{ speechSynthesis.cancel(); }catch(e){}
-        fire(false);
-        paintDiag();
-      }, 900);
+        const fb = localBest();
+        fire(fb && (!v || fb.name !== v.name) ? fb : v);
+        setTimeout(attempt, wait);
+      };
+      setTimeout(attempt, wait);
     }, 70);
   }catch(e){ SND_ERR = 'throw'; paintDiag(); fail(); }
 }
@@ -1387,16 +1424,31 @@ function autoRead(it, done){
   clearTimeout(S.timer);
 
   const est = estMs(it.w);
+  const parts = sylOf(it);
+  let gen = (S.animGen = (S.animGen || 0) + 1);   // 每换一句就换代，旧动画自动作废
 
-  /* 音节高亮：等真的出声了再开始闪，而不是页面一翻就闪 */
+  const hiOne = k=>{ clearHi(); const c = chips[k]; if(c) c.classList.add('hi'); };
+
+  /* 兜底动画：引擎不报字符边界时，按估算时长逐格点亮 */
   const anim = ()=>{
     if(!chips.length) return;
     const step = Math.max(260, Math.round((est - 260) / chips.length));
-    chips.forEach((c,k)=> setTimeout(()=>{ clearHi(); c.classList.add('hi'); }, k * step));
-    S.timer = setTimeout(clearHi, chips.length * step + 500);
+    chips.forEach((c,k)=> setTimeout(()=>{ if(gen !== S.animGen) return; hiOne(k); }, k * step));
+    S.timer = setTimeout(()=>{ if(gen === S.animGen) clearHi(); }, chips.length * step + 500);
+  };
+
+  /* 首选：跟着发音的真实字符位置点亮对应音节（Chromium/Edge 支持） */
+  let byBoundary = false;
+  const onBoundary = ci=>{
+    if(!parts.length || !chips.length) return;
+    if(!byBoundary){ byBoundary = true; gen = ++S.animGen; clearTimeout(S.timer); }  // 接管，停掉估算动画
+    let acc = 0, k = 0;
+    for(; k < parts.length - 1; k++){ acc += parts[k].length; if(ci < acc) break; }
+    if(chips[k]){ clearHi(); chips[k].classList.add('hi'); }
   };
 
   let settled = false, startedOnce = false;
+  const cloud = isCloudVoice(chosenVoice());     // 云端语音：onstart 是"开始缓冲"，不是"开始出声"
   const settle = (delay)=>{
     if(settled) return;
     settled = true;
@@ -1404,7 +1456,14 @@ function autoRead(it, done){
   };
 
   speak(it.w, 1, {
-    onstart: ()=>{ startedOnce = true; anim(); },
+    onstart: ()=>{
+      startedOnce = true;
+      if(cloud){
+        /* 云端语音：再等一会儿，等真实的第一个字音（onboundary）来了才点亮 */
+        setTimeout(()=>{ if(!byBoundary && !settled) anim(); }, 1400);
+      }else if(!byBoundary) anim();
+    },
+    onboundary: onBoundary,
     onend: ()=> settle(GAP_AUTO),
     onerror: ()=>{ anim(); settle(est); }      // 明确报错：照估算时长演一遍，别卡住
   });
