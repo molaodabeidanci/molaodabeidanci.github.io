@@ -1273,6 +1273,15 @@ function chosenVoice(){
   }
   return bestVoice();
 }
+/* 一台电脑上可能一个英语发音人都没有（只装了中文语音的 Windows 就是这样）。
+   这时如果还硬把 lang 设成 en-GB，浏览器找不到对应声音，会"排队但永远不出声"——
+   不报错、不结束，听感就是彻底没声。所以退回任意一个可用声音，
+   哪怕是中文腔，至少读得出来；界面上会同时提示去装英语语音包。 */
+function anyVoice(){
+  if(!VOICES.length) return null;
+  const local = VOICES.filter(v=> !isCloudVoice(v));
+  return local[0] || VOICES[0];
+}
 function shortVName(n){
   return String(n || '')
     .replace(/^(Microsoft|Google|Apple)\s+/i, '')
@@ -1296,7 +1305,11 @@ function paintVnow(){
   const el = $('#vnow'); if(!el) return;
   if(!VOICES.length){ el.textContent = '（还没读到发音人，点一下页面）'; return; }
   const v = chosenVoice();
-  if(!v){ el.textContent = '（系统里没有英语发音人）'; return; }
+  if(!v){
+    el.textContent = '（没有英文发音人，先用中文声音读）';
+    el.title = '这台电脑的语音库里没有英语发音人。现在会让中文声音勉强读英文，发音不准。装一个英语语音包就正常了：设置 → 时间和语言 → 语言和区域 → 添加语言 → English (United States) → 勾选"语音" → 安装，然后重开浏览器。';
+    return;
+  }
   const cloud = isCloudVoice(v);
   el.textContent = '当前：' + shortVName(v.name) + '（' + v.lang + (cloud ? ' · 云端语音' : ' · 本机语音') + '）';
   el.title = cloud
@@ -1321,7 +1334,7 @@ function speak(text, rate, hk){
   try{
     if(!('speechSynthesis' in window)){ SND_ERR = 'no-api'; paintDiag(); fail(); return; }
     if(!VOICES.length) refreshVoices();
-    const v = chosenVoice();
+    const v = chosenVoice() || anyVoice();
     try{ speechSynthesis.cancel(); }catch(e){}
     let started = false;
     const fire = vo => {
@@ -1391,7 +1404,7 @@ function paintDiag(){
   }else if(SND_ERR === 'no-start'){
     msg.push('系统里读到了发音人，但喊它不出声 —— 去「设置 → 无障碍 → 文字转语音」里下载 English 语音数据。');
   }else if(VOICES.length && !VOICES.some(v=>/^en/i.test(v.lang || ''))){
-    msg.push('系统里没有英语发音人，英文会读成中文腔 —— 在文字转语音设置里装一个英语语音包。');
+    msg.push('这台电脑里没有英语发音人，现在只能用中文声音勉强读英文，发音不准 —— 装个英语语音包就好：设置 → 时间和语言 → 语言和区域 → 添加语言 → English (United States) → 勾上"语音" → 安装，装完重开浏览器。');
   }
   if(KV.mode !== 'local'){
     msg.push('这个窗口不让网页存东西，刷新后教材导入的内容会丢 —— 备份一下（词表 → 导出全部词表），或者用浏览器直接打开。');
