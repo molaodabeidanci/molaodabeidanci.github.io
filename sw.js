@@ -1,5 +1,5 @@
-const V='bk-20261209-10';
-const CORE = ['./', './index.html', './manifest.json'];
+const V='bk-20261209-11';
+const CORE = ['./', './index.html', './manifest.json', './v-index.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V)
