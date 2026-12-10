@@ -1,17 +1,36 @@
 {
-  "name": "莫老大带你背单词",
-  "short_name": "背单词",
-  "description": "音节拆分 · 英汉同屏 · 连线与翻译自测",
+  "name": "莫莫无闻背单词",
+  "short_name": "莫莫背单词",
+  "description": "音节拆分带读 · 英汉同屏 · 翻译单选与中英连线自测",
   "lang": "zh-CN",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
-  "background_color": "#123c47",
-  "theme_color": "#123c47",
+  "background_color": "#f5f3ee",
+  "theme_color": "#0e7490",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
