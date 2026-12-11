@@ -1,5 +1,5 @@
 /* 莫莫无闻背单词 · 离线缓存：整页 + 图标，缓存优先，断网也能打开 */
-const V = 'mmbk-20261211-4';
+const V = 'mmbk-20261211-5';
 const ASSETS = ['./', './index.html', './manifest.json',
                 './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 

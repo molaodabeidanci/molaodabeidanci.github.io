@@ -1124,7 +1124,7 @@ function bindChips(){
     };
   });
   const w = $('#whole');
-  if(w){ w.title = '点一下读整词'; w.onclick = ()=> speak(w.textContent, 1.2); }
+  if(w){ w.title = '点一下读整词'; w.onclick = ()=> speak(w.textContent, 1.0); }
 }
 function clearHi(){ document.querySelectorAll('.syl.hi').forEach(e=>e.classList.remove('hi')); }
 
@@ -1263,7 +1263,7 @@ function bindMatch(){
   document.querySelectorAll('.mit').forEach(el=>{
     el.onclick = ()=>{
       const k = +el.dataset.k, side = el.dataset.side;
-      if(side === 'en' && S.tts && g.ws[k]) speak(g.ws[k].w, 1.2);   // 点英文立刻读，不等判题
+      if(side === 'en' && S.tts && g.ws[k]) speak(g.ws[k].w, 1.0);   // 点英文立刻读，不等判题
       if(g.done[k]) return;
       if(!g.sel || g.sel.side === side){ g.sel = { k:k, side:side }; markMatch(); return; }
       const a = g.sel.k, aSide = g.sel.side;
@@ -1396,7 +1396,7 @@ function renderTr(it){
   $('#en').innerHTML = h;
   if(q.dir === 'w2c') bindChips();
   $('#en').querySelectorAll('.opt').forEach(b=>{ b.onclick = ()=> trPick(+b.dataset.i); });
-  const sy = $('#btn-say'); if(sy) sy.onclick = ()=> speak(it.w, 1.2);
+  const sy = $('#btn-say'); if(sy) sy.onclick = ()=> speak(it.w, 1.0);
   const gb = $('#btn-go'); if(gb) gb.onclick = ()=> go(1);
 }
 function trPick(k){
@@ -1406,7 +1406,7 @@ function trPick(k){
   const q = trQ(it);
   const ok = (k === q.ans);
   g.done[g.pos] = { k: k, ok: ok };
-  if(ok){ S.ok++; clearWrong(it.w); if(S.tts) speak(it.w, 1.2); }
+  if(ok){ S.ok++; clearWrong(it.w); if(S.tts) speak(it.w, 1.0); }
   else { S.bad++; markWrong(it.w); }
   renderScore();
   render();
@@ -1501,7 +1501,7 @@ function renderTest(it){
     inp.oninput = e => { S.typed = e.target.value; };
     inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); check(); } };
     $('#btn-check').onclick = check;
-    $('#btn-show').onclick = ()=>{ S.phase = 'show'; S.lastOk = false; render(); if(S.tts) speak(it.w, 1.2); };
+    $('#btn-show').onclick = ()=>{ S.phase = 'show'; S.lastOk = false; render(); if(S.tts) speak(it.w, 1.0); };
     setTimeout(()=>{ if(document.activeElement !== inp) inp.focus(); }, 40);
   }else{
     const ok = S.lastOk === true;
@@ -1517,7 +1517,7 @@ function renderTest(it){
       + '<button class="primary" id="btn-go">下一个 →</button></div>';
     bindChips();
     setIpa('');
-    $('#btn-say').onclick = ()=> speak(it.w, 1.2);
+    $('#btn-say').onclick = ()=> speak(it.w, 1.0);
     $('#btn-go').onclick = ()=> go(1);
     const rt = $('#btn-retry');
     if(rt) rt.onclick = ()=>{ S.phase = 'ask'; S.typed = ''; S.lastOk = null; render(); };
@@ -1601,7 +1601,7 @@ function renderSyl(it){
       + '<button class="primary" id="btn-go">下一个 →</button></div>';
     bindChips();
     setIpa('');
-    $('#btn-say').onclick = ()=> speak(it.w, 1.2);
+    $('#btn-say').onclick = ()=> speak(it.w, 1.0);
     $('#btn-go').onclick = ()=> go(1);
     const rt = $('#btn-retry');
     if(rt) rt.onclick = ()=>{ S.phase = 'ask'; S.tiles = null; S.pick = []; S.pool = null; render(); };
@@ -1615,7 +1615,7 @@ function sylCheck(it){
           || sameLoose(joined, it.w) || sameLoose(joined, optStrip(it.w));
   if(ok){
     S.ok++; S.lastOk = true; S.phase = 'show';
-    clearWrong(it.w); if(S.tts) speak(it.w, 1.2); render();
+    clearWrong(it.w); if(S.tts) speak(it.w, 1.0); render();
     clearTimeout(S.adv);
     S.adv = setTimeout(()=>{ if(S.phase === 'show') go(1); }, 480);
   }else{
@@ -1639,7 +1639,7 @@ function check(){
     S.ok++; S.lastOk = true; S.phase = 'show';
     clearWrong(it.w);
     if(S.dir === 'c2e' && has(S.hard, it.w)){ delete S.hard[it.w]; saveHard(); syncBtns(); }
-    if(S.tts) speak(it.w, 1.2); render();
+    if(S.tts) speak(it.w, 1.0); render();
     clearTimeout(S.adv);
     S.adv = setTimeout(()=>{
       if(S.phase !== 'show' || S.lastOk !== true) return;
@@ -1873,12 +1873,12 @@ function sndDiag(){
 
 function autoRead(){
   const it = S.items[S.i]; if(!it) return;
-  if(S.mode === 'test'){ if(S.tts) speak(it.w, 1.1); return; }
+  if(S.mode === 'test'){ if(S.tts) speak(it.w, 1.0); return; }
   const parts = sylOf(it);
   const chips = document.querySelectorAll('#word .syl');
   if(!chips.length){
     if(!S.revealed){ S.revealed = true; render(); setTimeout(autoRead, 80); return; }
-    speak(it.w, 1.1); return;
+    speak(it.w, 1.0); return;
   }
   clearHi();
   const step = Math.max(170, Math.round(950 / Math.max(1, parts.length)));
@@ -1890,7 +1890,7 @@ function autoRead(){
     clearTimeout(S.timer);
     S.timer = setTimeout(clearHi, parts.length*step + 500);
   };
-  speak(it.w, 1.1, light);
+  speak(it.w, 1.0, light);
   setTimeout(light, 900);      // 万一引擎不给 onstart 回调，音节也别一直不亮
 }
 
@@ -1969,7 +1969,7 @@ function kick(){
   }
   if(!S.auto || !S.touched) return;
   const parts = Math.max(1, (sylOf(it) || []).length);
-  const dwell = 950 + parts * 300 + String(it.w || '').length * 35;   // 留出跟读的时间
+  const dwell = 1080 + parts * 330 + String(it.w || '').length * 38;   // 留出跟读的时间（语速 1.0）
   S.adv = setTimeout(()=>{
     if(!S.auto || S.mode !== 'read') return;
     if(S.i >= S.items.length - 1){        // 读到头就停，别绕回第一个无限循环
@@ -2126,7 +2126,7 @@ $('#lp-next').onclick = ()=>{ S.lpage = (S.lpage || 0) + 1; renderListPane(); };
       const row = t.closest('.lrow'); const w = row && row.dataset.w;
       if(!w) return;
       if(!S.showEn || !S.showCn){ S.peek[w] = !S.peek[w]; renderListPane(); }
-      else { if(S.tts) speak(w, 1.2); }
+      else { if(S.tts) speak(w, 1.0); }
     }
   });
 })();
@@ -2318,7 +2318,7 @@ window.addEventListener('online', paintDiag);
 window.addEventListener('offline', paintDiag);
 $('#btn-prev').onclick = ()=> go(-1);
 $('#btn-next').onclick = ()=> go(1);
-$('#btn-read').onclick = ()=>{ const it=S.items[S.i]; if(it) speak(it.w, 1.2); };
+$('#btn-read').onclick = ()=>{ const it=S.items[S.i]; if(it) speak(it.w, 1.0); };
 $('#btn-slow').onclick = ()=>{ const it=S.items[S.i]; if(it) speak(it.w, 0.55); };
 $('#btn-auto').onclick = ()=>{
   S.auto = !S.auto;
